@@ -9,7 +9,8 @@ from gradient_labs import Client
 # the Client method that calls it. Update it with PUBLIC_API_VERSION when the
 # library catches up with a new version of the contract.
 #
-# GET /spec.json (operation id `Spec`) is deliberately not exposed.
+# GET /spec.json (operation id `Spec`) and GET /public-api.json (operation id
+# `PublicSpec`) are deliberately not exposed.
 OPERATIONS = {
     "ArticleUpsert": "upsert_article",
     "ArticleSetUsageStatus": "set_article_usage_status",
@@ -38,8 +39,6 @@ OPERATIONS = {
     "HandOffTargetDelete": "delete_hand_off_target",
     "ListHandOffTargets": "list_handoff_targets",
     "HandOffTargetUpsert": "upsert_hand_off_target",
-    "GetDefaultHandOffTarget": "get_default_hand_off_target",
-    "SetDefaultHandOffTarget": "set_default_hand_off_target",
     "IPAddressList": "list_ip_addresses",
     "KnowledgeBaseList": "list_knowledge_bases",
     "KnowledgeBaseCreate": "create_knowledge_base",
@@ -111,7 +110,15 @@ def test_operation_has_method(operation_id, method):
 
 def test_spec_is_not_exposed():
     assert "Spec" not in OPERATIONS
+    assert "PublicSpec" not in OPERATIONS
     assert not hasattr(Client, "read_spec")
+
+
+@pytest.mark.parametrize(
+    "method", ["get_default_hand_off_target", "set_default_hand_off_target"]
+)
+def test_removed_operations_are_gone(method):
+    assert not hasattr(Client, method)
 
 
 def test_public_api_version_is_a_contract_hash():

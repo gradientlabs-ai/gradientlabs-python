@@ -87,6 +87,61 @@ class TestParseEvent:
             ),
         )
 
+    def test_agent_message_with_image(self):
+        payload = """
+        {
+          "id": "webhook_01he8rwyp4fn3v870d925kz2nf",
+          "type": "agent.message",
+          "sequence_number": 6,
+          "timestamp": "2023-10-23T17:25:12.318204Z",
+          "data": {
+            "conversation": {
+              "id": "conversation-1234",
+              "customer_id": "user-1234"
+            },
+            "body": "Here is a diagram showing where the reset button is.",
+            "attachments": [
+              {
+                "type": "image",
+                "url": "https://files.example.com/diagrams/reset-button.png"
+              }
+            ],
+            "sequence": 1,
+            "total": 1,
+            "intent": "toaster-setup",
+            "last_customer_message_id": "msg-7731"
+          }
+        }
+        """
+
+        signature_header = Webhook.generate_signature_header(
+            payload=payload, signing_key=WEBHOOK_KEY
+        )
+
+        event = Webhook.parse_event(
+            payload=payload,
+            signature_header=signature_header,
+            signing_key=WEBHOOK_KEY,
+        )
+
+        assert event.data == AgentMessageEvent(
+            conversation=WebhookConversation(
+                conversation_id="conversation-1234",
+                customer_id="user-1234",
+            ),
+            body="Here is a diagram showing where the reset button is.",
+            total=1,
+            sequence=1,
+            intent="toaster-setup",
+            last_customer_message_id="msg-7731",
+            attachments=[
+                AgentMessageAttachment(
+                    type="image",
+                    url="https://files.example.com/diagrams/reset-button.png",
+                )
+            ],
+        )
+
     def test_bad_signature(self):
         payload = """
         {

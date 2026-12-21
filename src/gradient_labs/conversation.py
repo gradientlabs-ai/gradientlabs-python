@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 from enum import Enum
 from datetime import datetime
 from dataclasses import dataclass, field
@@ -60,6 +60,10 @@ class ConversationEventType(str, Enum):
 @dataclass(frozen=True)
 class AgentMetadata:
     intent: Optional[str] = None
+
+    # intent_hand_off_target is the hand-off target linked to the detected intent,
+    # for conversations using intent routing. For text conversations using hand-off
+    # rules, use Conversation.latest_hand_off_target.
     intent_hand_off_target: Optional[str] = field(
         default=None, metadata=config(field_name="intent_handoff_target")
     )
@@ -101,6 +105,13 @@ class Conversation:
         default=False, metadata=config(field_name="agent_is_active")
     )
     latest_intent: Optional[str] = None
+
+    # latest_hand_off_target is the hand-off target for the conversation. For text
+    # conversations using hand-off rules, it is the target of the latest completed
+    # hand-off, or a preview from the conversation and opening hours if none has
+    # completed. For voice conversations and conversations using intent routing, it
+    # is the target linked to the latest detected intent. None when there is no
+    # target to report.
     latest_hand_off_target: Optional[str] = field(
         default=None, metadata=config(field_name="latest_handoff_target")
     )
@@ -170,6 +181,24 @@ class WebhookConversation:
 
 @dataclass_json
 @dataclass(frozen=True)
+class AgentMessageAttachment:
+    """
+    An image the agent sends with a message.
+    """
+
+    type: str
+    """
+    The kind of attachment. Always `image`.
+    """
+
+    url: str
+    """
+    A fully qualified URL to download the image from.
+    """
+
+
+@dataclass_json
+@dataclass(frozen=True)
 class AgentMessageEvent:
     """
     An event that represents a message from the agent.
@@ -207,6 +236,18 @@ class AgentMessageEvent:
     is_holding identifies whether the agent message is a holding-response or not.
     Holding-responses are sent to let the customer know that the agent is working on a full response.
     For example: "I'm sorry to hear you want to close your account. Let me take a look at the next steps for you..."
+    """
+
+    last_customer_message_id: Optional[str] = None
+    """
+    Your identifier for the last customer message received before the agent wrote
+    this batch of replies. Lets you match a customer message with the replies, and
+    any later events such as tool results, sent in response to it. None if unknown.
+    """
+
+    attachments: Optional[List[AgentMessageAttachment]] = None
+    """
+    Images the agent sends with the message. None when the message has none.
     """
 
 

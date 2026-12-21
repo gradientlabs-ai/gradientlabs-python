@@ -1,9 +1,20 @@
-from typing import Dict
+from typing import Dict, List
+from enum import Enum
 from datetime import datetime
 from dataclasses import dataclass, field
 from dataclasses_json import dataclass_json
 
 from ._datetime import datetime_config
+
+
+class FilePurpose(str, Enum):
+    """FilePurpose is what a file is for."""
+
+    # TEST_CASE files can be attached to a back-office test case.
+    TEST_CASE: str = "test_case"
+
+    # AGENT_MEDIA files are images with a title and a description.
+    AGENT_MEDIA: str = "agent_media"
 
 
 @dataclass_json
@@ -46,7 +57,8 @@ class File:
     # file_name is the name the file was uploaded with, which the AI agent sees.
     file_name: str
 
-    # content_type is the file's type, read from its contents.
+    # content_type is the file's type, read from its contents. A HEIC or HEIF image is
+    # stored as JPEG, so it shows `image/jpeg`.
     content_type: str
 
     # size_bytes is the file's size in bytes.
@@ -54,3 +66,14 @@ class File:
 
     # created is when the file was uploaded.
     created: datetime = field(metadata=datetime_config)
+
+    # purposes are what the file is for.
+    purposes: List[FilePurpose] = field(default_factory=list)
+
+    # title is a short name for the file, at most 100 characters. Agent media always
+    # has one.
+    title: str = ""
+
+    # description is what the file shows, at most 500 characters. Agent media always
+    # has one.
+    description: str = ""
