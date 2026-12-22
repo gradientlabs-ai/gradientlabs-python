@@ -47,15 +47,6 @@ from ._outbound_conversation_start import (
 from ._handoff_target_upsert import upsert_hand_off_target, UpsertHandOffTargetParams
 from ._handoff_targets import list_handoff_targets, HandOffTargets
 from ._handoff_target_delete import delete_hand_off_target, DeleteHandOffTargetParams
-from ._handoff_target_set_default import (
-    set_default_hand_off_target,
-    SetDefaultHandOffTargetParams,
-)
-from ._handoff_target_get_default import (
-    get_default_hand_off_target,
-    GetDefaultHandOffTargetParams,
-    GetDefaultHandOffTargetResponse,
-)
 
 from .procedure import Procedure
 from ._procedure_read import read_procedure
@@ -494,34 +485,9 @@ class Client:
             params=params,
         )
 
-    def set_default_hand_off_target(
-        self, *, params: SetDefaultHandOffTargetParams
-    ) -> None:
-        """set_default_hand_off_target sets the default hand-off target that the AI agent will
-        use when handing off the conversation, if there is no specific target for that intent
-        or procedure. This can be set by channel.
-
-        Note: requires a `Management` API key."""
-        set_default_hand_off_target(
-            client=self.http_client,
-            params=params,
-        )
-
-    def get_default_hand_off_target(
-        self, *, params: GetDefaultHandOffTargetParams
-    ) -> GetDefaultHandOffTargetResponse:
-        """get_default_hand_off_target gets the current default hand-off target for the company.
-        This can be retrieved by channel.
-
-        Note: requires a `Management` API key."""
-        return get_default_hand_off_target(
-            client=self.http_client,
-            params=params,
-        )
-
     def delete_hand_off_target(self, *, params: DeleteHandOffTargetParams) -> None:
-        """delete_hand_off_target deletes a hand-off target. This will fail if the hand off target
-        is in use - either in a procedure, or in an intent.
+        """delete_hand_off_target deletes a hand-off target. This will fail if the hand-off
+        target is still used by a procedure or by an agent's hand-off rules.
 
         Note: requires a `Management` API key."""
         delete_hand_off_target(
@@ -758,7 +724,8 @@ class Client:
     def list_files(
         self, *, params: Optional[FileListParams] = None
     ) -> FileListResponse:
-        """list_files returns a page of the files uploaded to your workspace.
+        """list_files returns a page of the files uploaded to your workspace, newest
+        first. Set params.purpose to list only test case files or only agent media.
 
         Note: requires a `Management` API key."""
         return list_files(
@@ -768,6 +735,9 @@ class Client:
 
     def create_file(self, *, params: CreateFileParams) -> File:
         """create_file turns an uploaded file into a workspace file.
+
+        An agent_media file must be a PNG, JPEG, GIF or WebP image, and needs a title
+        and a description.
 
         Note: requires a `Management` API key."""
         return create_file(

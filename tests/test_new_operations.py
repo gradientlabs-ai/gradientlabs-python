@@ -15,6 +15,7 @@ from gradient_labs import (
     CreateKnowledgeBaseParams,
     CustomerMemoryType,
     FileListParams,
+    FilePurpose,
     NoteListParams,
     NoteStatus,
     UpdateKnowledgeBaseParams,
@@ -53,7 +54,7 @@ def _knowledge_base():
     }
 
 
-def _file():
+def _file(**extra):
     return {
         "id": "companyfile_01",
         "ref": "id-card-front",
@@ -61,6 +62,10 @@ def _file():
         "content_type": "image/png",
         "size_bytes": 482113,
         "created": TIME,
+        "purposes": ["test_case"],
+        "title": "",
+        "description": "",
+        **extra,
     }
 
 
@@ -208,6 +213,59 @@ class TestFiles:
         assert kwargs["path"] == "files"
         assert kwargs["body"] == {"upload_id": "upload_1", "file_name": "id.png"}
         assert file.size_bytes == 482113
+        assert file.purposes == [FilePurpose.TEST_CASE]
+
+    def test_create_agent_media(self):
+        client, post = _client(
+            "post",
+            _file(
+                purposes=["agent_media"],
+                title="Where to find the Alerts tab",
+                description="The Alerts tab in the mobile app.",
+            ),
+        )
+
+        file = client.create_file(
+            params=CreateFileParams(
+                upload_id="upload_1",
+                file_name="alerts.png",
+                purposes=[FilePurpose.AGENT_MEDIA],
+                title="Where to find the Alerts tab",
+                description="The Alerts tab in the mobile app.",
+            )
+        )
+
+        assert post.call_args.kwargs["body"] == {
+            "upload_id": "upload_1",
+            "file_name": "alerts.png",
+            "purposes": ["agent_media"],
+            "title": "Where to find the Alerts tab",
+            "description": "The Alerts tab in the mobile app.",
+        }
+        assert file.purposes == [FilePurpose.AGENT_MEDIA]
+        assert file.title == "Where to find the Alerts tab"
+        assert file.description == "The Alerts tab in the mobile app."
+
+    def test_list_by_purpose(self):
+        client, get = _client("get", {"files": [], "pagination": {}})
+
+        client.list_files(params=FileListParams(purpose=FilePurpose.AGENT_MEDIA))
+
+        assert get.call_args.kwargs["query_params"] == {"purpose": "agent_media"}
+
+    def test_file_without_purposes_title_or_description(self):
+        rsp = _file()
+        for key in ("purposes", "title", "description"):
+            rsp.pop(key)
+        client, _ = _client("post", rsp)
+
+        file = client.create_file(
+            params=CreateFileParams(upload_id="upload_1", file_name="id.png")
+        )
+
+        assert file.purposes == []
+        assert file.title == ""
+        assert file.description == ""
 
 
 class TestCustomerMemories:
